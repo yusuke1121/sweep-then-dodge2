@@ -420,6 +420,11 @@
       color: #ffffff;
       box-shadow: 0 0 12px rgba(78, 205, 196, 0.3);
     }
+    .mode-chip[data-diff="crazy"].active {
+      background: rgba(255, 0, 60, 0.28);
+      border-color: var(--danger);
+      box-shadow: 0 0 14px rgba(255, 0, 60, 0.45);
+    }
     .dialog-card {
       max-height: 92vh;
       overflow-y: auto;
@@ -618,10 +623,11 @@
 
       <div class="mode-section">
         <span class="mode-label">⚡ むずかしさ</span>
-        <div class="mode-grid cols-3" id="difficulty-select">
+        <div class="mode-grid" id="difficulty-select">
           <button type="button" class="mode-chip" data-diff="easy">🐢 かんたん</button>
           <button type="button" class="mode-chip active" data-diff="normal">🧹 ふつう</button>
           <button type="button" class="mode-chip" data-diff="hard">🔥 むずかしい</button>
+          <button type="button" class="mode-chip" data-diff="crazy">🤯 クレイジー</button>
         </div>
       </div>
 
@@ -1014,9 +1020,10 @@
   // 5. ゲーム状態管理
   // ============================================================
   const DIFFICULTIES = {
-    easy:   { speedMult: 0.75, lives: 5 },
-    normal: { speedMult: 1.0,  lives: 3 },
-    hard:   { speedMult: 1.35, lives: 2 },
+    easy:   { speedMult: 0.75, lives: 5, obstacleBonus: 0 },
+    normal: { speedMult: 1.0,  lives: 3, obstacleBonus: 0 },
+    hard:   { speedMult: 1.35, lives: 2, obstacleBonus: 1 },
+    crazy:  { speedMult: 1.85, lives: 1, obstacleBonus: 2 },
   };
 
   const state = {
@@ -1703,7 +1710,8 @@
     if (state.invulnerableTimer > 0) state.invulnerableTimer -= dt;
 
     // 障害物の更新
-    const maxObs = stageDef.obstacleCount;
+    const diffCfg = DIFFICULTIES[state.selectedDifficulty] || DIFFICULTIES.normal;
+    const maxObs = stageDef.obstacleCount + (diffCfg.obstacleBonus || 0);
     while (state.obstacleList.length < maxObs) {
       state.obstacleList.push(new Obstacle2D(stageDef.obstacleType));
     }
