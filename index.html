@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Sweep & Dodge ～世界をきれいに～</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #ff69b4;
+      --secondary: #4ecdc4;
+      --success: #39ff14;
+      --warning: #ffcc00;
+      --danger: #ff003c;
+      --bg-dark: #1a1a2e;
+      --glass-bg: rgba(10, 10, 30, 0.75);
+      --glass-border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      font-family: 'Outfit', 'Noto Sans JP', sans-serif;
+      color: #ffffff;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* UIオーバーレイ */
+    .overlay {
+      position: absolute;
+      pointer-events: none;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      padding-top: calc(16px + env(safe-area-inset-top));
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 10;
+    }
+
+    .top-hud {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      width: 100%;
+      gap: 8px;
+    }
+
+    .status-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 8px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+      min-width: 90px;
+      text-align: center;
+      flex: 1;
+    }
+
+    .status-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: rgba(255, 255, 255, 0.5);
+      font-weight: 700;
+    }
+
+    .status-value {
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    #stage-val { color: var(--secondary); text-shadow: 0 0 12px rgba(78, 205, 196, 0.5); }
+    #score-val { color: #ffffff; text-shadow: 0 0 12px rgba(255, 255, 255, 0.3); }
+
+    /* 世界の綺麗さゲージ (メインゲージ) */
+    .cleanliness-bar-container {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .cleanliness-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .cleanliness-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--secondary);
+    }
+
+    .cleanliness-pct {
+      font-size: 14px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .cleanliness-track {
+      width: 100%;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 7px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .cleanliness-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 7px;
+      background: linear-gradient(90deg, #667eea, #4ecdc4, #39ff14);
+      box-shadow: 0 0 16px rgba(78, 205, 196, 0.5);
+      transition: width 0.3s ease-out;
+      position: relative;
+    }
+
+    .cleanliness-fill::after {
+      content: '';
+      position: absolute;
+      right: -2px;
+      top: -2px;
+      bottom: -2px;
+      width: 20px;
+      background: radial-gradient(circle, rgba(255,255,255,0.8), transparent);
+      border-radius: 50%;
+      filter: blur(4px);
+    }
+
+    /* サブゲージ */
+    .sub-gauges {
+      display: flex;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .sub-gauge {
+      flex: 1;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .sub-gauge-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .sub-gauge-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .sub-gauge-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 3px;
+      transition: width 0.1s ease-out;
+    }
+
+    #fatigue-header-label { color: var(--warning); }
+    #fatigue-fill {
+      background: linear-gradient(90deg, var(--warning), var(--danger));
+      box-shadow: 0 0 8px var(--warning);
+    }
+
+    #fever-header-label { color: var(--primary); }
+    #fever-fill {
+      background: linear-gradient(90deg, var(--primary), #ff69b4);
+      box-shadow: 0 0 8px var(--primary);
+    }
+
+    /* モバイル仮想コントローラー */
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      pointer-events: auto;
+      z-index: 10;
+      gap: 16px;
+    }
+
+    .move-buttons {
+      display: flex;
+      gap: 16px;
+    }
+
+    .btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #ffffff;
+      font-size: 24px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn:active {
+      transform: scale(0.85);
+      background: rgba(255, 255, 255, 0.2);
+      border-color: var(--secondary);
+      box-shadow: 0 0 16px var(--secondary);
+    }
+
+    .btn-dodge {
+      width: 100px;
+      height: 56px;
+      border-radius: 28px;
+      background: rgba(255, 105, 180, 0.15);
+      border: 2px solid var(--primary);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      box-shadow: 0 0 12px rgba(255, 105, 180, 0.2);
+    }
+
+    .btn-dodge:active {
+      background: var(--primary);
+      color: #000;
+      box-shadow: 0 0 24px var(--primary);
+      border-color: #fff;
+    }
+
+    /* ダイアログ */
+    .dialog-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(4, 4, 15, 0.88);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .dialog-card {
+      background: rgba(20, 20, 40, 0.8);
+      border: 1px solid var(--glass-border);
+      border-radius: 28px;
+      padding: 36px;
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+      animation: dialog-appear 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes dialog-appear {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .dialog-title {
+      font-size: 28px;
+      font-weight: 900;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #ffffff 0%, rgba(255, 255, 255, 0.6) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .dialog-body {
+      font-size: 14px;
+      line-height: 1.8;
+      color: rgba(255, 255, 255, 0.75);
+      margin-bottom: 24px;
+    }
+
+    .dialog-btn {
+      width: 100%;
+      padding: 16px 24px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, var(--secondary) 0%, #667eea 100%);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(78, 205, 196, 0.3);
+      transition: all 0.2s;
+      letter-spacing: 2px;
+    }
+
+    .dialog-btn:hover {
+      box-shadow: 0 0 30px var(--secondary);
+      transform: translateY(-2px);
+    }
+
+    .desktop-instructions {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.3);
+      margin-top: 16px;
+      line-height: 1.6;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 12px;
+    }
+
+    /* ストーリー */
+    .story-visual-container {
+      width: 100%;
+      height: 160px;
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .story-emoji {
+      font-size: 64px;
+      animation: float 2s infinite ease-in-out;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(5deg); }
+    }
+
+    /* HUD メッセージ */
+    #hud-msg-container {
+      position: absolute;
+      top: 35%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 8;
+      text-align: center;
+    }
+
+    .hud-msg {
+      font-size: 36px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      text-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+
+    .hud-msg.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .msg-warning {
+      color: var(--danger);
+      text-shadow: 0 0 20px var(--danger), 0 4px 20px rgba(0,0,0,0.5);
+    }
+
+    .msg-fever {
+      color: var(--warning);
+      text-shadow: 0 0 20px var(--warning), 0 4px 20px rgba(0,0,0,0.5);
+      animation: fever-pulsate 0.5s infinite alternate;
+    }
+
+    .msg-clean {
+      color: var(--secondary);
+      text-shadow: 0 0 20px var(--secondary), 0 4px 20px rgba(0,0,0,0.5);
+    }
+
+    @keyframes fever-pulsate {
+      from { transform: scale(1); }
+      to { transform: scale(1.15); }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (min-width: 768px) {
+      .controls {
+        display: none;
+      }
+    }
+
+    /* ステージクリア演出のフラッシュ */
+    .stage-clear-flash {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: white;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      transition: opacity 0.5s ease;
+    }
+    .stage-clear-flash.active {
+      opacity: 0.6;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- ステージクリアフラッシュ -->
+  <div id="stage-flash" class="stage-clear-flash"></div>
+
+  <!-- HUD Overlay -->
+  <div class="overlay">
+    <div class="top-hud">
+      <div class="status-bar">
+        <div class="status-panel">
+          <span class="status-label">Stage</span>
+          <span id="stage-val" class="status-value">🌸 公園</span>
+        </div>
+        <div class="status-panel">
+          <span class="status-label">Lives</span>
+          <span id="lives-val" class="status-value" style="color: var(--danger); text-shadow: 0 0 12px rgba(255, 0, 60, 0.5);">❤️❤️❤️</span>
+        </div>
+        <div class="status-panel">
+          <span class="status-label">Score</span>
+          <span id="score-val" class="status-value">0</span>
+        </div>
+      </div>
+
+      <!-- 世界の綺麗さメーター -->
+      <div class="cleanliness-bar-container">
+        <div class="cleanliness-header">
+          <span class="cleanliness-label" id="cleanliness-label">🌍 せかいの きれいさ</span>
+          <span class="cleanliness-pct" id="cleanliness-pct">0%</span>
+        </div>
+        <div class="cleanliness-track">
+          <div class="cleanliness-fill" id="cleanliness-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUD Center Message -->
+    <div id="hud-msg-container">
+      <div id="hud-msg" class="hud-msg"></div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; pointer-events: none;">
+      <!-- サブゲージ -->
+      <div class="sub-gauges">
+        <div class="sub-gauge">
+          <div class="sub-gauge-header">
+            <span id="fatigue-header-label">⚡ DODGE</span>
+            <span id="fatigue-pct">0%</span>
+          </div>
+          <div class="sub-gauge-track">
+            <div id="fatigue-fill" class="sub-gauge-fill"></div>
+          </div>
+        </div>
+        <div class="sub-gauge">
+          <div class="sub-gauge-header">
+            <span id="fever-header-label">🔥 FEVER</span>
+            <span id="fever-pct">0%</span>
+          </div>
+          <div class="sub-gauge-track">
+            <div id="fever-fill" class="sub-gauge-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile controls -->
+      <div class="controls">
+        <div class="move-buttons">
+          <div id="btn-left" class="btn">◀</div>
+          <div id="btn-right" class="btn">▶</div>
+        </div>
+        <div id="btn-dodge" class="btn btn-dodge">DODGE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Dialog -->
+  <div id="start-dialog" class="dialog-overlay">
+    <div class="dialog-card">
+      <h1 class="dialog-title">🧹 Sweep & Dodge<br>～世界をきれいに～</h1>
+      <p class="dialog-body">
+        よごれた世界を おそうじして<br>
+        <strong>うつくしい世界</strong>を とりもどそう！<br><br>
+        🌸 ゴミをひろうと 世界がきれいに！<br>
+        🚗 くるまや自転車を よけよう！<br>
+        ✨ 100%きれいにすると 次のステージへ！
+      </p>
+      <button id="start-btn" class="dialog-btn">🌍 おそうじ スタート！</button>
+      <div class="desktop-instructions">
+        【PC操作】左右: A/D or ←/→ ｜ 回避: Space長押し
+      </div>
+    </div>
+  </div>
+
+  <!-- Story Dialog -->
+  <div id="story-dialog" class="dialog-overlay hidden">
+    <div class="dialog-card">
+      <div class="story-visual-container">
+        <div id="story-emoji" class="story-emoji">🌸</div>
+      </div>
+      <h2 id="story-title" class="dialog-title">Story</h2>
+      <p id="story-text" class="dialog-body">ストーリーテリングエリア</p>
+      <button id="story-next-btn" class="dialog-btn">つぎへ ▶</button>
+    </div>
+  </div>
+
+  <!-- Game Clear / Game Over Dialog -->
+  <div id="clear-dialog" class="dialog-overlay hidden">
+    <div class="dialog-card">
+      <h1 class="dialog-title" id="clear-title">🎉 GAME CLEAR!</h1>
+      <p class="dialog-body" id="clear-body">
+        おめでとう！せかいをぜんぶ きれいにしたよ！
+      </p>
+      <div style="background: rgba(255,255,255,0.05); padding: 16px; border-radius: 16px; margin-bottom: 24px;">
+        <span style="font-size: 12px; color: rgba(255,255,255,0.4); letter-spacing: 2px;">CLEAN SCORE</span><br>
+        <span id="final-score" style="font-size: 36px; font-weight: 900; color: var(--success);">0</span>
+      </div>
+      <button id="restart-btn" class="dialog-btn">🧹 もういちど おそうじ！</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  // エラー可視化デバッガー
+  // ============================================================
+  window.onerror = function(message, source, lineno, colno, error) {
+    const errorDiv = document.createElement('div');
+    errorDiv.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);color:#ff003c;padding:30px;font-size:16px;z-index:99999;overflow:auto;font-family:monospace;line-height:1.6;pointer-events:auto;';
+    errorDiv.innerHTML = `
+      <h1 style="font-size:24px;margin-bottom:16px;border-bottom:2px solid #ff003c;padding-bottom:8px;">⚠️ Error</h1>
+      <p><b>Message:</b> ${message}</p>
+      <p><b>Source:</b> ${source}</p>
+      <p><b>Line:</b> ${lineno}:${colno}</p>
+      <pre style="background:#111;padding:12px;border-radius:8px;border:1px solid #333;margin-top:8px;overflow-x:auto;">${error ? error.stack : 'No stack trace'}</pre>
+    `;
+    document.body.appendChild(errorDiv);
+    return false;
+  };
+
+  // ============================================================
+  // 1. 定数とシステム設定
+  // ============================================================
+  const DODGE_LIMIT = 2.0;
+  const FEVER_DURATION = 10.0;
+
+  // ステージ定義
+  const STAGES = [
+    {
+      name: '🌸 桜の公園',
+      cleanBg: 'bgSakuraClean',
+      dirtyBg: 'bgSakuraDirty',
+      trashTypes: ['petal', 'leaf'],
+      obstacleType: 'bicycle',
+      cleanlinessGoal: 100,
+      obstacleCount: 1,
+      trashCount: 5,
+      cleanPerTrash: 3.5,
+      dirtyPerHit: 8,
+    },
+    {
+      name: '🏢 都市の大通り',
+      cleanBg: 'bgCityClean',
+      dirtyBg: 'bgCityDirty',
+      trashTypes: ['can', 'banana', 'bottle'],
+      obstacleType: 'car',
+      cleanlinessGoal: 100,
+      obstacleCount: 2,
+      trashCount: 6,
+      cleanPerTrash: 2.8,
+      dirtyPerHit: 10,
+    },
+    {
+      name: '🌊 よごれた海',
+      cleanBg: 'bgOceanClean',
+      dirtyBg: 'bgOceanDirty',
+      trashTypes: ['bottle', 'can', 'banana'],
+      obstacleType: 'shark',
+      cleanlinessGoal: 100,
+      obstacleCount: 2,
+      trashCount: 7,
+      cleanPerTrash: 2.2,
+      dirtyPerHit: 12,
+    },
+  ];
+
+  // 2Dパースペクティブ幾何パラメータ
+  let horizonY = 0;
+  let playerY = 0;
+  let widthAtHorizon = 0;
+  let widthAtBottom = 0;
+  let xLanesAtHorizon = [];
+  let xLanesAtBottom = [];
+
+  // ============================================================
+  // 2. 音声合成
+  // ============================================================
+  let lastSpeakTime = 0;
+  function speak(text) {
+    const now = Date.now();
+    if (now - lastSpeakTime < 1200) return;
+    lastSpeakTime = now;
+    if ('speechSynthesis' in window) {
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 1.6;
+        u.pitch = 1.4;
+        u.lang = 'ja-JP';
+        window.speechSynthesis.speak(u);
+      } catch (e) { console.warn("Speech error:", e); }
+    }
+  }
+
+  // ============================================================
+  // 3. サウンドマネージャー
+  // ============================================================
+  class SoundManager {
+    constructor() {
+      this.ctx = null;
+      this.bgmAudio = null;
+      this.feverInterval = null;
+      this.storyInterval = null;
+      this.storyOscs = [];
+    }
+
+    init() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.bgmAudio = new Audio();
+      this.bgmAudio.src = 'public/My Song 3.m4a';
+      this.bgmAudio.loop = true;
+      this.bgmAudio.volume = 0.3;
+    }
+
+    playBGM() {
+      this.init();
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.bgmAudio) this.bgmAudio.play().catch(() => {});
+    }
+
+    stopBGM() { if (this.bgmAudio) this.bgmAudio.pause(); }
+
+    closeContext() {
+      this.stopBGM();
+      this.stopFeverBGM();
+      this.stopStoryBGM();
+      if (this.ctx) { this.ctx.close().then(() => { this.ctx = null; }); }
+    }
+
+    _tone(type, freqStart, freqEnd, dur, vol) {
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freqEnd, this.ctx.currentTime + dur * 0.8);
+      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + dur);
+    }
+
+    playCollectSound() { this._tone('sine', 587, 880, 0.18, 0.12); }
+    playVacuumSound() { this._tone('sawtooth', 150, 400, 0.45, 0.25); }
+    playCrashSound() { this._tone('triangle', 220, 50, 0.35, 0.25); }
+
+    // 世界が綺麗になる効果音（キラキラ）
+    playCleanSound() {
+      if (!this.ctx) return;
+      [880, 1100, 1320].forEach((freq, i) => {
+        setTimeout(() => this._tone('sine', freq, freq * 1.2, 0.2, 0.08), i * 80);
+      });
+    }
+
+    // ステージクリアのファンファーレ
+    playStageClearSound() {
+      if (!this.ctx) return;
+      const notes = [523, 659, 784, 1047, 1319];
+      notes.forEach((freq, i) => {
+        setTimeout(() => this._tone('sine', freq, freq, 0.3, 0.12), i * 120);
+      });
+    }
+
+    startFeverBGM() {
+      this.stopBGM();
+      this.stopFeverBGM();
+      if (!this.ctx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      let i = 0;
+      this.feverInterval = setInterval(() => {
+        if (!this.ctx) return;
+        this._tone('square', notes[i], notes[i], 0.09, 0.06);
+        i = (i + 1) % notes.length;
+      }, 100);
+    }
+
+    stopFeverBGM() {
+      if (this.feverInterval) { clearInterval(this.feverInterval); this.feverInterval = null; }
+    }
+
+    startStoryBGM(theme) {
+      this.closeContext();
+      setTimeout(() => {
+        this.init();
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        let melody = theme === 'sad' ? [261.63, 311.13, 392, 349.23]
+                   : theme === 'bright' ? [293.66, 329.63, 392, 440]
+                   : [392, 440, 493.88, 587.33];
+        let idx = 0;
+        const playNext = () => {
+          if (!this.ctx) return;
+          this._tone('triangle', melody[idx], melody[idx], 0.5, 0.1);
+          idx = (idx + 1) % melody.length;
+        };
+        playNext();
+        this.storyInterval = setInterval(playNext, 600);
+      }, 100);
+    }
+
+    stopStoryBGM() {
+      if (this.storyInterval) { clearInterval(this.storyInterval); this.storyInterval = null; }
+      this.storyOscs.forEach(o => { try { o.stop(); } catch(e){} });
+      this.storyOscs = [];
+    }
+  }
+
+  const sound = new SoundManager();
+
+  // ============================================================
+  // 4. アセット定義とロード
+  // ============================================================
+  const ASSETS_PATHS = {
+    // 背景 (dirty/clean ペア)
+    bgSakuraClean: 'public/bg-sakura.jpg',      // 綺麗な桜公園
+    bgSakuraDirty: 'public/bg-fall.png',         // 汚い（落ち葉の秋景色 = 荒れた公園）
+    bgCityClean:   'public/cleancity.jpeg',      // 綺麗な都市
+    bgCityDirty:   'public/dirty-city.png',      // 汚い都市
+    bgOceanClean:  'public/bg-summer.png',       // 綺麗な海
+    bgOceanDirty:  'public/dirtyocrean2.jpeg',   // 汚い海
+
+    // キャラクター
+    player: 'public/broom-new.png',
+
+    // 障害物
+    bicycle: 'public/bicycle.png',
+    car: 'public/car.png',
+    car2: 'public/car2.png',
+    car3: 'public/car3.png',
+    shark: 'public/shark.png',
+
+    // ゴミ
+    petal: 'public/petal.png',
+    can: 'public/can.png',
+    banana: 'public/banana.png',
+    bottle: 'public/bottle.png',
+    leaf: 'public/leaf.png',
+  };
+
+  const IMAGES = {};
+  let totalAssets = 0;
+  let loadedAssets = 0;
+
+  function loadAssets(callback) {
+    const keys = Object.keys(ASSETS_PATHS);
+    totalAssets = keys.length;
+
+    keys.forEach(key => {
+      const img = new Image();
+      img.src = ASSETS_PATHS[key];
+      img.onload = () => {
+        IMAGES[key] = img;
+        loadedAssets++;
+        if (loadedAssets === totalAssets) callback();
+      };
+      img.onerror = () => {
+        console.warn(`Failed to load: ${key} (${ASSETS_PATHS[key]}). Creating fallback.`);
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        const cx = c.getContext('2d');
+        cx.fillStyle = key.includes('bg') ? '#334' : '#ff69b4';
+        cx.fillRect(0,0,64,64);
+        if (key.includes('Clean')) {
+          cx.fillStyle = '#4ecdc4';
+          cx.fillRect(8,8,48,48);
+        }
+        IMAGES[key] = new Image();
+        IMAGES[key].src = c.toDataURL();
+        loadedAssets++;
+        if (loadedAssets === totalAssets) callback();
+      };
+    });
+  }
+
+  // ============================================================
+  // 5. ゲーム状態管理
+  // ============================================================
+  const state = {
+    currentStage: 0,       // 0: 公園, 1: 都市, 2: 海
+    score: 0,
+    cleanliness: 0,        // 0〜100 (世界の綺麗さ)
+    combo: 0,
+
+    // プレイヤー
+    playerScale: 1.0,
+    playerX: 0.0,
+    targetPlayerX: 0.0,
+
+    // 回避 & オーバーヒート
+    isDodging: false,
+    fatigue: 0.0,
+    isOverheated: false,
+
+    // フィーバー
+    feverGauge: 0.0,
+    isFever: false,
+    feverTimer: 0.0,
+
+    // 被弾
+    lives: 3,
+    invulnerableTimer: 0.0,
+
+    // 視覚
+    screenShake: 0.0,
+
+    // エンティティ
+    trashList: [],
+    obstacleList: [],
+    particles: [],
+    natureEffects: [],   // 自然回復エフェクト（桜の花びら、鳥、魚）
+
+    isPaused: true,
+    isClear: false,
+    activeDialog: 'start',
+
+    // ストーリー
+    storyStep: 0,
+    currentStoryTheme: '',
+  };
+
+  // ============================================================
+  // 6. ゲーム要素クラス
+  // ============================================================
+
+  // パーティクル
+  class Particle2D {
+    constructor(x, y, color, size) {
+      this.x = x;
+      this.y = y;
+      this.vx = (Math.random() - 0.5) * 10;
+      this.vy = (Math.random() - 0.5) * 10 - 4;
+      this.size = size || (3 + Math.random() * 5);
+      this.alpha = 1.0;
+      this.color = color || '#ffcc00';
+    }
+    update(dt) {
+      const s = dt / 0.016;
+      this.x += this.vx * s;
+      this.y += this.vy * s;
+      this.vy += 0.25 * s;
+      this.alpha -= 0.025 * s;
+    }
+    draw(ctx) {
+      if (this.alpha <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, this.alpha);
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // 吸引エフェクト
+  class SuckEffect2D {
+    constructor(sx, sy, tx, ty, image, scale) {
+      this.x = sx; this.y = sy;
+      this.tx = tx; this.ty = ty;
+      this.image = image;
+      this.scale = scale || 1.0;
+      this.progress = 0.0;
+      this.alpha = 1.0;
+    }
+    update(dt) {
+      const s = dt / 0.016;
+      this.progress += 0.12 * s;
+      this.x += (this.tx - this.x) * 0.2 * s;
+      this.y += (this.ty - this.y) * 0.2 * s;
+      this.alpha = 1.0 - this.progress;
+    }
+    draw(ctx) {
+      if (this.progress >= 1.0 || this.alpha <= 0) return;
+      ctx.save();
+      const cs = this.scale * (1.0 - this.progress);
+      ctx.globalAlpha = this.alpha;
+      ctx.translate(this.x, this.y);
+      ctx.scale(cs, cs);
+      ctx.drawImage(this.image, -32, -32, 64, 64);
+      ctx.restore();
+    }
+  }
+
+  // 自然回復エフェクト（桜の花びらや鳥や魚）
+  class NatureEffect {
+    constructor(type, canvasW, canvasH) {
+      this.type = type;  // 'sakura', 'bird', 'fish', 'sparkle'
+      this.canvasW = canvasW;
+      this.canvasH = canvasH;
+      this.reset();
+    }
+
+    reset() {
+      if (this.type === 'sakura') {
+        this.x = Math.random() * this.canvasW;
+        this.y = -20 - Math.random() * 100;
+        this.size = 6 + Math.random() * 10;
+        this.vx = 0.3 + Math.random() * 0.8;
+        this.vy = 0.5 + Math.random() * 1.2;
+        this.angle = Math.random() * Math.PI * 2;
+        this.rotSpeed = (Math.random() - 0.5) * 0.05;
+        this.alpha = 0.4 + Math.random() * 0.5;
+        this.color = Math.random() > 0.3 ? '#ffb7c5' : '#ffffff';
+      } else if (this.type === 'bird') {
+        this.x = -30;
+        this.y = this.canvasH * 0.1 + Math.random() * this.canvasH * 0.25;
+        this.vx = 1.5 + Math.random() * 1.5;
+        this.vy = Math.sin(Math.random() * Math.PI) * 0.3;
+        this.flapPhase = Math.random() * Math.PI * 2;
+        this.size = 8 + Math.random() * 6;
+        this.alpha = 0.6 + Math.random() * 0.3;
+      } else if (this.type === 'fish') {
+        this.x = -30;
+        this.y = this.canvasH * 0.65 + Math.random() * this.canvasH * 0.2;
+        this.vx = 1 + Math.random() * 2;
+        this.vy = 0;
+        this.jumpPhase = Math.random() * Math.PI * 2;
+        this.size = 10 + Math.random() * 8;
+        this.alpha = 0.7;
+      } else {  // sparkle
+        this.x = Math.random() * this.canvasW;
+        this.y = Math.random() * this.canvasH;
+        this.size = 2 + Math.random() * 4;
+        this.twinklePhase = Math.random() * Math.PI * 2;
+        this.alpha = 0;
+        this.lifespan = 60 + Math.random() * 120;
+        this.age = 0;
+      }
+    }
+
+    update(dt) {
+      const s = dt / 0.016;
+
+      if (this.type === 'sakura') {
+        this.x += this.vx * s;
+        this.y += this.vy * s;
+        this.angle += this.rotSpeed * s;
+        if (this.y > this.canvasH + 30 || this.x > this.canvasW + 30) this.reset();
+      } else if (this.type === 'bird') {
+        this.x += this.vx * s;
+        this.flapPhase += 0.15 * s;
+        this.y += Math.sin(this.flapPhase) * 0.5 * s;
+        if (this.x > this.canvasW + 50) this.reset();
+      } else if (this.type === 'fish') {
+        this.x += this.vx * s;
+        this.jumpPhase += 0.08 * s;
+        this.y += Math.sin(this.jumpPhase) * 1.5 * s;
+        if (this.x > this.canvasW + 50) this.reset();
+      } else {  // sparkle
+        this.age += s;
+        this.twinklePhase += 0.1 * s;
+        this.alpha = Math.sin(this.twinklePhase) * 0.7;
+        if (this.age > this.lifespan) this.reset();
+      }
+    }
+
+    draw(ctx) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, this.alpha);
+
+      if (this.type === 'sakura') {
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.fillStyle = this.color;
+        // 花びら形
+        ctx.beginPath();
+        ctx.ellipse(0, 0, this.size, this.size * 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (this.type === 'bird') {
+        // 鳥のV字形
+        const wingAngle = Math.sin(this.flapPhase) * 0.4;
+        ctx.translate(this.x, this.y);
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-this.size, wingAngle * this.size);
+        ctx.quadraticCurveTo(0, -wingAngle * this.size * 0.5, this.size, wingAngle * this.size);
+        ctx.stroke();
+      } else if (this.type === 'fish') {
+        ctx.translate(this.x, this.y);
+        ctx.fillStyle = '#4ecdc4';
+        // 魚の体
+        ctx.beginPath();
+        ctx.ellipse(0, 0, this.size, this.size * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // 尾
+        ctx.beginPath();
+        ctx.moveTo(-this.size, 0);
+        ctx.lineTo(-this.size - 6, -5);
+        ctx.lineTo(-this.size - 6, 5);
+        ctx.closePath();
+        ctx.fill();
+      } else {  // sparkle
+        ctx.fillStyle = '#ffffff';
+        // 十字キラキラ
+        const s = this.size;
+        ctx.translate(this.x, this.y);
+        ctx.beginPath();
+        ctx.moveTo(0, -s); ctx.lineTo(s * 0.2, 0); ctx.lineTo(0, s); ctx.lineTo(-s * 0.2, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-s, 0); ctx.lineTo(0, s * 0.2); ctx.lineTo(s, 0); ctx.lineTo(0, -s * 0.2);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  // ゴミ（空から降ってくる）
+  class Trash2D {
+    constructor(canvasWidth, trashTypes) {
+      this.canvasWidth = canvasWidth;
+      this.trashTypes = trashTypes || ['petal'];
+      this.reset();
+    }
+
+    reset() {
+      const minX = canvas.width * 0.16;
+      const maxX = canvas.width * 0.84;
+      this.x = Math.random() * (maxX - minX) + minX;
+      this.y = -50;
+      this.vy = 2.5 + Math.random() * 2.5;
+
+      this.swayTime = Math.random() * 100;
+      this.swaySpeed = 2 + Math.random() * 3;
+      this.swayWidth = 20 + Math.random() * 30;
+
+      // ステージに応じたゴミタイプ
+      this.type = this.trashTypes[Math.floor(Math.random() * this.trashTypes.length)];
+      this.image = IMAGES[this.type];
+      this.width = 40;
+      this.height = 40;
+      this.angle = Math.random() * Math.PI * 2;
+      this.rotSpeed = (Math.random() - 0.5) * 0.08;
+
+      this.isOnGround = false;
+    }
+
+    update(dt, canvasHeight, pY) {
+      const s = dt / 0.016;
+
+      if (!this.isOnGround) {
+        this.y += this.vy * s;
+        this.swayTime += dt * this.swaySpeed;
+        this.x += Math.sin(this.swayTime) * (this.swayWidth * 0.04) * s;
+        this.angle += this.rotSpeed * s;
+
+        if (this.y >= pY) {
+          this.y = pY;
+          this.isOnGround = true;
+        }
+      } else {
+        // 着地後は手前に流れる
+        const speed = 5.0 * s;
+        this.y += speed;
+      }
+
+      // フィーバー時の自動吸引
+      if (state.isFever) {
+        this.x += (state.playerX - this.x) * 0.15 * s;
+        this.y += (pY - this.y) * 0.15 * s;
+      }
+
+      if (this.y > canvasHeight + 100) {
+        this.reset();
+      }
+    }
+
+    draw(ctx, pY) {
+      ctx.save();
+
+      // 影
+      if (!this.isOnGround) {
+        const heightDiff = Math.max(0, pY - this.y);
+        const ratio = Math.max(0, 1.0 - (heightDiff / 500.0));
+        ctx.fillStyle = `rgba(0, 0, 0, ${ratio * 0.35})`;
+        ctx.beginPath();
+        ctx.ellipse(this.x, pY + 25, 22 * ratio + 5, 7 * ratio + 2, 0, 0, Math.PI*2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y + 25, 28, 8, 0, 0, Math.PI*2);
+        ctx.fill();
+      }
+
+      // ゴミ本体
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle);
+      if (this.image) {
+        ctx.drawImage(this.image, -this.width/2, -this.height/2, this.width, this.height);
+      } else {
+        ctx.fillStyle = '#ff69b4';
+        ctx.fillRect(-this.width/2, -this.height/2, this.width, this.height);
+      }
+      ctx.restore();
+    }
+  }
+
+  // 障害物（奥から迫ってくる）
+  class Obstacle2D {
+    constructor(type) {
+      this.obstacleType = type || 'bicycle';
+      this.reset();
+    }
+
+    reset() {
+      this.lane = Math.floor(Math.random() * 3);
+      this.progress = 0.0;
+      this.speed = 0.005 + state.currentStage * 0.0015;
+      this.nearMissChecked = false;
+      this.isVacuum = false;
+
+      this.type = this.obstacleType;
+      // 車ステージではランダムに車種を変える
+      if (this.type === 'car') {
+        const carTypes = ['car', 'car2', 'car3'];
+        this.type = carTypes[Math.floor(Math.random() * carTypes.length)];
+      }
+
+      this.image = IMAGES[this.type] || IMAGES['car'];
+      this.baseW = this.type.includes('car') ? 130 : 90;
+      this.baseH = this.type.includes('car') ? 130 : 90;
+
+      this.drawX = 0;
+      this.drawY = 0;
+      this.drawW = 0;
+      this.drawH = 0;
+    }
+
+    update(dt, canvasHeight, pY) {
+      const s = dt / 0.016;
+
+      if (this.isVacuum) {
+        this.drawX += (state.playerX - this.drawX) * 0.18 * s;
+        this.drawY += (pY - this.drawY) * 0.18 * s;
+        this.drawW *= (1.0 - 0.12 * s);
+        this.drawH *= (1.0 - 0.12 * s);
+        if (this.drawW < 5) this.reset();
+        return;
+      }
+
+      this.progress += this.speed * s;
+
+      const currentY = horizonY + (pY - horizonY) * this.progress;
+      const laneXH = xLanesAtHorizon[this.lane];
+      const laneXB = xLanesAtBottom[this.lane];
+      const currentX = laneXH + (laneXB - laneXH) * this.progress;
+
+      this.drawX = currentX;
+      this.drawY = currentY;
+      this.drawW = this.baseW * this.progress;
+      this.drawH = this.baseH * this.progress;
+
+      if (this.progress >= 1.25) this.reset();
+    }
+
+    draw(ctx) {
+      if (this.progress <= 0.05) return;
+
+      ctx.save();
+      // 影
+      ctx.fillStyle = `rgba(0, 0, 0, ${this.progress * 0.3})`;
+      ctx.beginPath();
+      ctx.ellipse(this.drawX, this.drawY + this.drawH/2 - 8, this.drawW * 0.4, 10 * this.progress, 0, 0, Math.PI*2);
+      ctx.fill();
+
+      // 本体
+      ctx.drawImage(this.image, this.drawX - this.drawW/2, this.drawY - this.drawH/2, this.drawW, this.drawH);
+      ctx.restore();
+    }
+  }
+
+  // ============================================================
+  // 7. 入力コントロール
+  // ============================================================
+  const keys = {};
+  let isTouchingDodge = false;
+  let currentLane = 1;
+
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (state.isPaused) return;
+
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+      currentLane = Math.max(0, currentLane - 1);
+      state.targetPlayerX = xLanesAtBottom[currentLane];
+    }
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+      currentLane = Math.min(2, currentLane + 1);
+      state.targetPlayerX = xLanesAtBottom[currentLane];
+    }
+  });
+
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  // モバイルタッチ
+  function setupMobileControls() {
+    const btnL = document.getElementById('btn-left');
+    const btnR = document.getElementById('btn-right');
+    const btnD = document.getElementById('btn-dodge');
+
+    const moveLeft = () => {
+      if (state.isPaused) return;
+      currentLane = Math.max(0, currentLane - 1);
+      state.targetPlayerX = xLanesAtBottom[currentLane];
+    };
+    const moveRight = () => {
+      if (state.isPaused) return;
+      currentLane = Math.min(2, currentLane + 1);
+      state.targetPlayerX = xLanesAtBottom[currentLane];
+    };
+
+    btnL.addEventListener('touchstart', e => { e.preventDefault(); moveLeft(); });
+    btnR.addEventListener('touchstart', e => { e.preventDefault(); moveRight(); });
+    btnL.addEventListener('mousedown', moveLeft);
+    btnR.addEventListener('mousedown', moveRight);
+
+    btnD.addEventListener('touchstart', e => { e.preventDefault(); isTouchingDodge = true; });
+    btnD.addEventListener('touchend', e => { e.preventDefault(); isTouchingDodge = false; });
+    btnD.addEventListener('mousedown', () => { isTouchingDodge = true; });
+    btnD.addEventListener('mouseup', () => { isTouchingDodge = false; });
+  }
+
+  // ============================================================
+  // 8. 吸引判定（塊魂モデル）
+  // ============================================================
+  function canVacuum(obsType) {
+    if (state.isFever) return true;
+    if (obsType === 'bicycle') return state.playerScale >= 1.8;
+    if (obsType.includes('car')) return state.playerScale >= 2.5;
+    if (obsType === 'shark') return state.playerScale >= 3.2;
+    return false;
+  }
+
+  function getObstacleName(type) {
+    if (type === 'bicycle') return '自転車';
+    if (type.includes('car')) return '車';
+    if (type === 'shark') return 'サメ';
+    return '障害物';
+  }
+
+  // ============================================================
+  // 9. HUD メッセージ
+  // ============================================================
+  function showHUDMessage(text, type = 'warning') {
+    const hudMsg = document.getElementById('hud-msg');
+    if (!hudMsg) return;
+    hudMsg.innerText = text;
+    hudMsg.className = `hud-msg show msg-${type}`;
+    setTimeout(() => { hudMsg.classList.remove('show'); }, 1800);
+  }
+
+  // ============================================================
+  // 10. 更新ループ
+  // ============================================================
+  let canvas, ctx;
+
+  // 自然エフェクトの管理
+  function updateNatureEffects(dt) {
+    const clean = state.cleanliness;
+    const cw = canvas.width;
+    const ch = canvas.height;
+    const stageIdx = state.currentStage;
+
+    // 綺麗さに応じてエフェクトを追加
+    const desiredEffects = Math.floor(clean / 10); // 10%ごとに1つ
+
+    while (state.natureEffects.length < desiredEffects) {
+      if (stageIdx === 0) {
+        // 桜の公園: 花びら
+        state.natureEffects.push(new NatureEffect('sakura', cw, ch));
+      } else if (stageIdx === 1) {
+        // 都市: キラキラ + 鳥
+        if (Math.random() > 0.3) {
+          state.natureEffects.push(new NatureEffect('sparkle', cw, ch));
+        } else {
+          state.natureEffects.push(new NatureEffect('bird', cw, ch));
+        }
+      } else {
+        // 海: 魚 + キラキラ
+        if (Math.random() > 0.4) {
+          state.natureEffects.push(new NatureEffect('fish', cw, ch));
+        } else {
+          state.natureEffects.push(new NatureEffect('sparkle', cw, ch));
+        }
+      }
+    }
+
+    // 綺麗さが下がったらエフェクト削除
+    while (state.natureEffects.length > desiredEffects + 2) {
+      state.natureEffects.pop();
+    }
+
+    state.natureEffects.forEach(e => e.update(dt));
+  }
+
+  function update(dt) {
+    if (state.isPaused) return;
+
+    updatePerspectiveParameters();
+
+    const canvasWidth = canvas.width;
+    const canvasHeight = canvas.height;
+
+    // スクリーンシェイク
+    if (state.screenShake > 0) state.screenShake -= dt * 1.5;
+
+    // プレイヤー移動補間
+    const lerpSpeed = 0.14 * (dt / 0.016);
+    state.playerX += (state.targetPlayerX - state.playerX) * lerpSpeed;
+
+    // 回避（DODGE）
+    const dodgeReq = keys['Space'] || isTouchingDodge;
+    if (dodgeReq && !state.isOverheated) {
+      state.isDodging = true;
+      state.fatigue += dt;
+      if (state.fatigue >= DODGE_LIMIT) {
+        state.isOverheated = true;
+        state.isDodging = false;
+        state.fatigue = DODGE_LIMIT;
+        showHUDMessage('OVERHEAT!', 'warning');
+        speak('オーバーヒート！');
+      }
+    } else {
+      state.isDodging = false;
+      state.fatigue = Math.max(0.0, state.fatigue - dt * 0.8);
+      if (state.isOverheated && state.fatigue === 0) {
+        state.isOverheated = false;
+        speak('復活！');
+      }
+    }
+
+    // フィーバー
+    if (state.isFever) {
+      state.feverTimer -= dt;
+      state.feverGauge = (state.feverTimer / FEVER_DURATION) * 100;
+      if (state.feverTimer <= 0) {
+        state.isFever = false;
+        state.feverGauge = 0.0;
+        state.playerScale = Math.max(1.0, 1.0 + state.cleanliness * 0.015);
+        sound.stopFeverBGM();
+        sound.playBGM();
+        speak('フィーバー終了！');
+      }
+    }
+
+    const stageDef = STAGES[state.currentStage];
+
+    // ゴミの更新とコリジョン
+    state.trashList.forEach(trash => {
+      trash.update(dt, canvasHeight, playerY);
+
+      const dx = trash.x - state.playerX;
+      const dy = trash.y - playerY;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const collectRange = 45 * state.playerScale;
+
+      if (dist < collectRange) {
+        state.particles.push(new SuckEffect2D(trash.x, trash.y, state.playerX, playerY, trash.image, 0.6));
+        sound.playCollectSound();
+        spawnParticles(trash.x, trash.y, '#4ecdc4', 12);
+
+        state.score += state.isFever ? 50 : 25;
+        state.combo++;
+
+        // 【コア】世界の綺麗さを上げる！
+        const cleanIncrease = stageDef.cleanPerTrash * (state.isFever ? 2.5 : 1.0);
+        const oldClean = state.cleanliness;
+        state.cleanliness = Math.min(100, state.cleanliness + cleanIncrease);
+
+        // 10%刻みで特別な演出
+        const oldTen = Math.floor(oldClean / 10);
+        const newTen = Math.floor(state.cleanliness / 10);
+        if (newTen > oldTen) {
+          sound.playCleanSound();
+          showHUDMessage(`✨ ${Math.floor(state.cleanliness)}% きれいに！`, 'clean');
+          if (state.cleanliness >= 50 && oldClean < 50) {
+            speak('半分きれいになったよ！');
+          } else if (state.cleanliness >= 80 && oldClean < 80) {
+            speak('もうすこし！あと少しで完成！');
+          }
+        }
+
+        // 塊魂の巨大化（サブ要素）
+        if (!state.isFever) {
+          state.playerScale = Math.min(3.5, state.playerScale + 0.04);
+        }
+
+        if (state.combo >= 5) {
+          speak(`${state.combo}コンボ！`);
+        }
+
+        if (!state.isFever) {
+          state.feverGauge = Math.min(100, state.feverGauge + 8);
+          if (state.feverGauge >= 100) triggerFever();
+        }
+
+        trash.reset();
+
+        // ステージクリアチェック
+        if (state.cleanliness >= 100) {
+          triggerStageClear();
+        }
+      }
+    });
+
+    // 無敵タイマー
+    if (state.invulnerableTimer > 0) state.invulnerableTimer -= dt;
+
+    // 障害物の更新
+    const maxObs = stageDef.obstacleCount;
+    while (state.obstacleList.length < maxObs) {
+      state.obstacleList.push(new Obstacle2D(stageDef.obstacleType));
+    }
+
+    state.obstacleList.forEach(obs => {
+      obs.update(dt, canvasHeight, playerY);
+      if (obs.isVacuum) return;
+
+      // ニアミス判定
+      if (obs.progress >= 0.8 && obs.progress <= 1.0 && !obs.nearMissChecked) {
+        obs.nearMissChecked = true;
+        const lateralDist = Math.abs(obs.drawX - state.playerX);
+        if (lateralDist > widthAtBottom/4 && lateralDist < widthAtBottom/2) {
+          state.score += 15;
+          if (!state.isFever) {
+            state.feverGauge = Math.min(100, state.feverGauge + 12);
+            if (state.feverGauge >= 100) triggerFever();
+          }
+        }
+      }
+
+      // コリジョン判定
+      if (obs.progress >= 0.85 && obs.progress <= 1.1) {
+        const dx = obs.drawX - state.playerX;
+        const dy = obs.drawY - playerY;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        const hitRange = (obs.drawW * 0.25 + 12) * state.playerScale;
+
+        if (dist < hitRange) {
+          if (canVacuum(obs.type)) {
+            obs.isVacuum = true;
+            sound.playVacuumSound();
+            state.score += 150;
+            if (!state.isFever) {
+              state.playerScale = Math.min(3.5, state.playerScale + 0.2);
+            }
+            speak(`${getObstacleName(obs.type)}を吸引！`);
+            showHUDMessage(`${getObstacleName(obs.type)}を巻き込んだ！`, 'fever');
+            spawnParticles(obs.drawX, obs.drawY, '#ff69b4', 25);
+
+            // 障害物吸引時もcleanliness上昇
+            state.cleanliness = Math.min(100, state.cleanliness + stageDef.cleanPerTrash * 2);
+            if (state.cleanliness >= 100) triggerStageClear();
+          } else {
+            if (!state.isDodging && !state.isFever && state.invulnerableTimer <= 0) {
+              playerHit();
+              obs.reset();
+            }
+          }
+        }
+      }
+    });
+
+    // パーティクル更新
+    state.particles = state.particles.filter(p => {
+      p.update(dt);
+      return p.alpha > 0 && (p.progress === undefined || p.progress < 1.0);
+    });
+
+    // 自然エフェクト更新
+    updateNatureEffects(dt);
+
+    // HUD更新
+    const stName = stageDef.name;
+    document.getElementById('stage-val').innerText = stName;
+    document.getElementById('score-val').innerText = state.score;
+
+    let livesStr = '';
+    for (let i = 0; i < 3; i++) livesStr += i < state.lives ? '❤️' : '🖤';
+    document.getElementById('lives-val').innerText = livesStr;
+
+    const cleanPct = Math.floor(state.cleanliness);
+    document.getElementById('cleanliness-pct').innerText = `${cleanPct}%`;
+    document.getElementById('cleanliness-fill').style.width = `${cleanPct}%`;
+
+    const fatPct = Math.round((state.fatigue / DODGE_LIMIT) * 100);
+    document.getElementById('fatigue-pct').innerText = `${fatPct}%`;
+    document.getElementById('fatigue-fill').style.width = `${fatPct}%`;
+
+    const fevPct = Math.round(state.feverGauge);
+    document.getElementById('fever-pct').innerText = `${fevPct}%`;
+    document.getElementById('fever-fill').style.width = `${fevPct}%`;
+  }
+
+  function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      state.particles.push(new Particle2D(x, y, color));
+    }
+  }
+
+  // ============================================================
+  // 11. 描画処理
+  // ============================================================
+  function drawImageCover(ctx, img, w, h) {
+    const imgR = img.width / img.height;
+    const canR = w / h;
+    let sx, sy, rw, rh;
+    if (canR > imgR) {
+      rw = w; rh = w / imgR; sx = 0; sy = -(rh - h) / 2;
+    } else {
+      rw = h * imgR; rh = h; sx = -(rw - w) / 2; sy = 0;
+    }
+    ctx.drawImage(img, sx, sy, rw, rh);
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+
+    // 画面揺れ
+    if (state.screenShake > 0) {
+      const sx = (Math.random() - 0.5) * state.screenShake * 25;
+      const sy = (Math.random() - 0.5) * state.screenShake * 25;
+      ctx.translate(sx, sy);
+    }
+
+    const stageDef = STAGES[state.currentStage];
+    const clean = state.cleanliness / 100;  // 0.0 〜 1.0
+
+    // ==============================
+    // 背景: dirty → clean のクロスフェード
+    // ==============================
+    const dirtyImg = IMAGES[stageDef.dirtyBg];
+    const cleanImg = IMAGES[stageDef.cleanBg];
+
+    if (dirtyImg && cleanImg) {
+      // まず汚い背景を描画
+      ctx.globalAlpha = 1.0;
+      drawImageCover(ctx, dirtyImg, canvas.width, canvas.height);
+
+      // 綺麗な背景をcleanlinessに応じて上から重ねる
+      ctx.globalAlpha = clean;
+      drawImageCover(ctx, cleanImg, canvas.width, canvas.height);
+
+      ctx.globalAlpha = 1.0;
+    }
+
+    // 汚れオーバーレイ（暗さ・灰色感）
+    const dirtyOverlay = Math.max(0, 0.35 * (1.0 - clean));
+    if (dirtyOverlay > 0.01) {
+      ctx.fillStyle = `rgba(30, 25, 20, ${dirtyOverlay})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // 空の色補正（綺麗になると明るく青い光が差す）
+    if (clean > 0.3) {
+      const skyAlpha = (clean - 0.3) * 0.15;
+      const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height * 0.4);
+      gradient.addColorStop(0, `rgba(135, 206, 235, ${skyAlpha})`);
+      gradient.addColorStop(1, 'rgba(135, 206, 235, 0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height * 0.4);
+    }
+
+    // 自然回復エフェクトの描画
+    state.natureEffects.forEach(e => e.draw(ctx));
+
+    // 障害物
+    state.obstacleList.forEach(obs => obs.draw(ctx));
+
+    // ゴミ
+    state.trashList.forEach(trash => trash.draw(ctx, playerY));
+
+    // パーティクル
+    state.particles.forEach(p => p.draw(ctx));
+
+    // プレイヤー
+    const playerImg = IMAGES.player;
+    if (playerImg) {
+      const baseW = 90;
+      const baseH = 90;
+      const drawW = baseW * state.playerScale;
+      const drawH = baseH * state.playerScale;
+
+      ctx.save();
+
+      // 無敵中の点滅
+      if (state.invulnerableTimer > 0 && Math.floor(Date.now() / 80) % 2 === 0) {
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
+
+      if (state.isDodging) {
+        ctx.translate(state.playerX, playerY);
+        ctx.scale(1.3, 0.4);
+        ctx.translate(-state.playerX, -playerY);
+        ctx.globalAlpha = 0.5;
+      }
+
+      // 影
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+      ctx.beginPath();
+      ctx.ellipse(state.playerX, playerY + drawH/2 - 8, drawW * 0.4, 12 * state.playerScale, 0, 0, Math.PI*2);
+      ctx.fill();
+
+      // プレイヤー本体
+      ctx.drawImage(playerImg, state.playerX - drawW/2, playerY - drawH/2, drawW, drawH);
+
+      // 吸引口エフェクト
+      const pulseSize = 3 + Math.sin(Date.now() * 0.02) * 2;
+      ctx.strokeStyle = state.isFever ? '#ff69b4' : `rgba(78, 205, 196, ${0.4 + clean * 0.4})`;
+      ctx.lineWidth = pulseSize;
+      ctx.beginPath();
+      ctx.arc(state.playerX, playerY, 40 * state.playerScale, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  // ============================================================
+  // 12. ゲーム進行管理
+  // ============================================================
+  function triggerFever() {
+    state.isFever = true;
+    state.feverTimer = FEVER_DURATION;
+    state.playerScale = 3.5;
+    showHUDMessage('🔥 FEVER TIME!', 'fever');
+    sound.startFeverBGM();
+    speak('フィーバータイム！全吸引モード！');
+  }
+
+  function triggerStageClear() {
+    state.cleanliness = 100;
+    state.isPaused = true;
+
+    // フラッシュ演出
+    const flash = document.getElementById('stage-flash');
+    flash.classList.add('active');
+    sound.playStageClearSound();
+    speak('ステージクリア！世界がきれいになったよ！');
+
+    setTimeout(() => {
+      flash.classList.remove('active');
+
+      if (state.currentStage < STAGES.length - 1) {
+        // 次のステージへ
+        triggerStory(state.currentStage);
+      } else {
+        // 全ステージクリア！
+        triggerGameClear();
+      }
+    }, 1200);
+  }
+
+  function advanceToNextStage() {
+    state.currentStage++;
+    state.cleanliness = 0;
+    state.playerScale = 1.0;
+    state.combo = 0;
+    state.feverGauge = 0;
+    state.isFever = false;
+    state.natureEffects = [];
+
+    const stageDef = STAGES[state.currentStage];
+    state.trashList = Array.from({ length: stageDef.trashCount },
+      () => new Trash2D(canvas.width, stageDef.trashTypes));
+    state.obstacleList = [];
+    state.particles = [];
+
+    state.isPaused = false;
+    state.activeDialog = 'none';
+    sound.stopStoryBGM();
+    sound.playBGM();
+  }
+
+  function triggerGameClear() {
+    state.isPaused = true;
+    state.isClear = true;
+    state.activeDialog = 'clear';
+    sound.closeContext();
+    speak('ゲームクリア！おめでとう！世界を全部きれいにしたよ！');
+
+    document.getElementById('clear-dialog').classList.remove('hidden');
+    document.getElementById('clear-title').innerText = '🎉 GAME COMPLETE!';
+    document.getElementById('clear-body').innerText =
+      'おめでとう！🌸公園も🏢都市も🌊海も、ぜんぶきれいになりました！\nあなたのおかげで世界が生き返ったよ！';
+    document.getElementById('final-score').innerText = state.score;
+  }
+
+  function triggerGameOver() {
+    state.isPaused = true;
+    state.activeDialog = 'clear';
+    sound.closeContext();
+    speak('ゲームオーバー！またがんばろう！');
+
+    document.getElementById('clear-dialog').classList.remove('hidden');
+    document.getElementById('clear-title').innerText = '💔 GAME OVER';
+    document.getElementById('clear-body').innerText =
+      '障害物にぶつかりすぎてしまいました…\nもういちど世界をきれいにしよう！';
+    document.getElementById('final-score').innerText = state.score;
+  }
+
+  function playerHit() {
+    sound.playCrashSound();
+    speak('クラッシュ！');
+    state.combo = 0;
+    state.score = Math.max(0, state.score - 50);
+    state.lives--;
+    state.invulnerableTimer = 1.5;
+    state.playerScale = Math.max(1.0, state.playerScale - 0.15);
+
+    // 被弾すると世界が少し汚れる
+    const stageDef = STAGES[state.currentStage];
+    state.cleanliness = Math.max(0, state.cleanliness - stageDef.dirtyPerHit);
+    showHUDMessage('💥 CRASH!', 'warning');
+    state.screenShake = 0.3;
+
+    // 汚れパーティクル
+    spawnParticles(state.playerX, playerY, '#8B4513', 15);
+
+    if (state.lives <= 0) triggerGameOver();
+  }
+
+  // ============================================================
+  // 13. ストーリー
+  // ============================================================
+  let storyQueue = [];
+
+  const STORIES = {
+    0: [  // 公園クリア後
+      {
+        title: '🌸 桜の公園がきれいになった！',
+        text: '花びらが風に舞い、鳥たちが帰ってきました。\n次は、排気ガスで霞んだ都市の大通りをきれいにしよう！',
+        emoji: '🌸',
+        theme: 'bright'
+      },
+      {
+        title: '🏢 都市の大通りへ',
+        text: '空気が汚れて灰色の街…\n車や自転車をよけながら、ゴミを拾って街をきれいにしよう！',
+        emoji: '🏢',
+        theme: 'sad'
+      },
+    ],
+    1: [  // 都市クリア後
+      {
+        title: '🏢 都市がきれいになった！',
+        text: 'ビルの窓に光が灯り、空気が澄み渡りました。\n最後に、プラスチックで汚染された海をきれいにしよう！',
+        emoji: '✨',
+        theme: 'bright'
+      },
+      {
+        title: '🌊 汚染された海へ',
+        text: 'プラスチックゴミが浮かぶ暗い海…\nサメを避けながら、海をきれいな青に取り戻そう！',
+        emoji: '🌊',
+        theme: 'sad'
+      },
+    ],
+  };
+
+  function triggerStory(stageIdx) {
+    state.isPaused = true;
+    storyQueue = [...(STORIES[stageIdx] || [])];
+    state.storyStep = 0;
+    showNextStoryStep();
+  }
+
+  function showNextStoryStep() {
+    if (storyQueue.length === 0) {
+      document.getElementById('story-dialog').classList.add('hidden');
+      advanceToNextStage();
+      return;
+    }
+
+    state.activeDialog = 'story';
+    const step = storyQueue.shift();
+
+    document.getElementById('story-dialog').classList.remove('hidden');
+    document.getElementById('story-title').innerText = step.title;
+    document.getElementById('story-text').innerText = step.text;
+    document.getElementById('story-emoji').innerText = step.emoji;
+
+    if (state.currentStoryTheme !== step.theme) {
+      state.currentStoryTheme = step.theme;
+      sound.startStoryBGM(step.theme);
+    }
+  }
+
+  // ============================================================
+  // 14. メインループ & 初期化
+  // ============================================================
+  let lastTime = 0;
+
+  function gameLoop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    const dt = Math.min((timestamp - lastTime) / 1000, 0.05);  // フレームスキップ防止
+    lastTime = timestamp;
+    update(dt);
+    render();
+    requestAnimationFrame(gameLoop);
+  }
+
+  function initGame() {
+    canvas = document.getElementById('gameCanvas');
+    ctx = canvas.getContext('2d');
+    resize();
+    setupMobileControls();
+  }
+
+  function startGame() {
+    document.getElementById('start-dialog').classList.add('hidden');
+    state.isPaused = false;
+    state.activeDialog = 'none';
+    sound.playBGM();
+
+    const stageDef = STAGES[0];
+    state.trashList = Array.from({ length: stageDef.trashCount },
+      () => new Trash2D(canvas.width, stageDef.trashTypes));
+    state.obstacleList = [];
+  }
+
+  function restartGame() {
+    document.getElementById('clear-dialog').classList.add('hidden');
+
+    state.currentStage = 0;
+    state.score = 0;
+    state.cleanliness = 0;
+    state.combo = 0;
+    state.lives = 3;
+    state.invulnerableTimer = 0.0;
+    state.playerScale = 1.0;
+    state.playerX = xLanesAtBottom[1];
+    state.targetPlayerX = xLanesAtBottom[1];
+    state.isDodging = false;
+    state.fatigue = 0.0;
+    state.isOverheated = false;
+    state.feverGauge = 0.0;
+    state.isFever = false;
+    state.particles = [];
+    state.natureEffects = [];
+    state.isClear = false;
+    state.isPaused = false;
+    state.activeDialog = 'none';
+    state.screenShake = 0.0;
+
+    currentLane = 1;
+
+    const stageDef = STAGES[0];
+    state.trashList = Array.from({ length: stageDef.trashCount },
+      () => new Trash2D(canvas.width, stageDef.trashTypes));
+    state.obstacleList = [];
+
+    sound.playBGM();
+  }
+
+  function updatePerspectiveParameters() {
+    if (!canvas) return;
+    const stageIdx = state.currentStage;
+
+    if (stageIdx === 0) {
+      horizonY = canvas.height * 0.46;
+      playerY = canvas.height * 0.84;
+      widthAtHorizon = canvas.width * 0.05;
+      widthAtBottom = canvas.width * 0.58;
+    } else if (stageIdx === 1) {
+      horizonY = canvas.height * 0.50;
+      playerY = canvas.height * 0.85;
+      widthAtHorizon = canvas.width * 0.07;
+      widthAtBottom = canvas.width * 0.72;
+    } else {
+      horizonY = canvas.height * 0.53;
+      playerY = canvas.height * 0.87;
+      widthAtHorizon = canvas.width * 0.09;
+      widthAtBottom = canvas.width * 0.78;
+    }
+
+    xLanesAtHorizon[0] = canvas.width/2 - widthAtHorizon/3;
+    xLanesAtHorizon[1] = canvas.width/2;
+    xLanesAtHorizon[2] = canvas.width/2 + widthAtHorizon/3;
+
+    xLanesAtBottom[0] = canvas.width/2 - widthAtBottom/3.2;
+    xLanesAtBottom[1] = canvas.width/2;
+    xLanesAtBottom[2] = canvas.width/2 + widthAtBottom/3.2;
+  }
+
+  function resize() {
+    if (canvas) {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      updatePerspectiveParameters();
+      state.playerX = xLanesAtBottom[1];
+      state.targetPlayerX = xLanesAtBottom[1];
+    }
+  }
+
+  window.addEventListener('resize', resize);
+
+  // イベント登録
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('story-next-btn').addEventListener('click', showNextStoryStep);
+  document.getElementById('restart-btn').addEventListener('click', restartGame);
+
+  // 起動シーケンス
+  window.onload = () => {
+    initGame();
+    loadAssets(() => {
+      requestAnimationFrame(gameLoop);
+    });
+  };
+</script>
+</body>
+</html>

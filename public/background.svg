@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <!-- Sky Gradient -->
+  <defs>
+    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffb7c5" />
+      <stop offset="50%" stop-color="#ffe4e1" />
+      <stop offset="100%" stop-color="#fff5f5" />
+    </linearGradient>
+    <linearGradient id="fujiGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e0f7fa" />
+      <stop offset="50%" stop-color="#b2ebf2" />
+      <stop offset="100%" stop-color="#80deea" />
+    </linearGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#skyGrad)" />
+  
+  <!-- Mount Fuji Silhouette -->
+  <path d="M 100 600 Q 400 200 700 600 Z" fill="#b0c4de" opacity="0.8" />
+  <path d="M 300 400 Q 400 200 500 400 Q 450 420 400 400 Q 350 420 300 400 Z" fill="#ffffff" opacity="0.9" />
+
+  <!-- Sun -->
+  <circle cx="400" cy="250" r="60" fill="#fff" opacity="0.5" filter="blur(5px)"/>
+  
+  <!-- Cherry Blossom Branches (Top Right) -->
+  <path d="M 800 0 Q 700 100 650 200" stroke="#5d4037" stroke-width="8" fill="none" />
+  <path d="M 750 50 Q 650 150 680 250" stroke="#5d4037" stroke-width="6" fill="none" />
+  
+  <!-- Sakura Flowers -->
+  <g fill="#ff9eb5" opacity="0.9">
+    <circle cx="700" cy="100" r="15" />
+    <circle cx="720" cy="90" r="15" />
+    <circle cx="690" cy="80" r="15" />
+    <circle cx="710" cy="115" r="15" />
+    
+    <circle cx="650" cy="200" r="12" />
+    <circle cx="665" cy="190" r="12" />
+    <circle cx="640" cy="180" r="12" />
+    
+    <circle cx="680" cy="250" r="10" />
+    <circle cx="695" cy="240" r="10" />
+  </g>
+
+  <!-- Cherry Blossom Branches (Top Left) -->
+  <path d="M 0 0 Q 100 100 150 200" stroke="#5d4037" stroke-width="8" fill="none" />
+  <path d="M 50 50 Q 150 150 120 250" stroke="#5d4037" stroke-width="6" fill="none" />
+
+  <!-- Sakura Flowers -->
+  <g fill="#ff9eb5" opacity="0.9">
+    <circle cx="100" cy="100" r="15" />
+    <circle cx="80" cy="90" r="15" />
+    <circle cx="110" cy="80" r="15" />
+    <circle cx="90" cy="115" r="15" />
+    
+    <circle cx="150" cy="200" r="12" />
+    <circle cx="135" cy="190" r="12" />
+    <circle cx="160" cy="180" r="12" />
+  </g>
+</svg>
