@@ -34,6 +34,8 @@
       background-color: var(--bg-dark);
       font-family: 'Outfit', 'Noto Sans JP', sans-serif;
       color: #ffffff;
+      touch-action: none;
+      -webkit-touch-callout: none;
     }
 
     #game-container {
@@ -43,12 +45,14 @@
       display: flex;
       justify-content: center;
       align-items: center;
+      touch-action: none;
     }
 
     canvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
     /* UIオーバーレイ */
@@ -178,11 +182,12 @@
       filter: blur(4px);
     }
 
-    /* サブゲージ */
+    /* サブゲージ（上部HUD内にコンパクト配置） */
     .sub-gauges {
       display: flex;
       gap: 8px;
       pointer-events: none;
+      width: 100%;
     }
 
     .sub-gauge {
@@ -191,9 +196,9 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--glass-border);
-      border-radius: 12px;
-      padding: 8px 12px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+      padding: 6px 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     }
 
     .sub-gauge-header {
@@ -266,6 +271,8 @@
       cursor: pointer;
       transition: all 0.15s ease;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .btn:active {
@@ -366,11 +373,56 @@
 
     .desktop-instructions {
       font-size: 11px;
-      color: rgba(255, 255, 255, 0.3);
-      margin-top: 16px;
+      color: rgba(255, 255, 255, 0.45);
+      margin-top: 14px;
       line-height: 1.6;
-      border-top: 1px solid rgba(255,255,255,0.06);
-      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 10px;
+    }
+
+    /* モード・難易度選択 */
+    .mode-section {
+      text-align: left;
+      margin-bottom: 16px;
+    }
+    .mode-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: rgba(255, 255, 255, 0.6);
+      margin-bottom: 6px;
+      display: block;
+    }
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .mode-grid.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .mode-chip {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+      font-family: inherit;
+    }
+    .mode-chip.active {
+      background: rgba(78, 205, 196, 0.22);
+      border-color: var(--secondary);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(78, 205, 196, 0.3);
+    }
+    .dialog-card {
+      max-height: 92vh;
+      overflow-y: auto;
     }
 
     /* ストーリー */
@@ -506,15 +558,8 @@
           <div class="cleanliness-fill" id="cleanliness-fill"></div>
         </div>
       </div>
-    </div>
 
-    <!-- HUD Center Message -->
-    <div id="hud-msg-container">
-      <div id="hud-msg" class="hud-msg"></div>
-    </div>
-
-    <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; pointer-events: none;">
-      <!-- サブゲージ -->
+      <!-- サブゲージ（上部に移動） -->
       <div class="sub-gauges">
         <div class="sub-gauge">
           <div class="sub-gauge-header">
@@ -535,15 +580,20 @@
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- Mobile controls -->
-      <div class="controls">
-        <div class="move-buttons">
-          <div id="btn-left" class="btn">◀</div>
-          <div id="btn-right" class="btn">▶</div>
-        </div>
-        <div id="btn-dodge" class="btn btn-dodge">DODGE</div>
+    <!-- HUD Center Message -->
+    <div id="hud-msg-container">
+      <div id="hud-msg" class="hud-msg"></div>
+    </div>
+
+    <!-- Mobile controls -->
+    <div class="controls">
+      <div class="move-buttons">
+        <div id="btn-left" class="btn">◀</div>
+        <div id="btn-right" class="btn">▶</div>
       </div>
+      <div id="btn-dodge" class="btn btn-dodge">DODGE</div>
     </div>
   </div>
 
@@ -551,15 +601,33 @@
   <div id="start-dialog" class="dialog-overlay">
     <div class="dialog-card">
       <h1 class="dialog-title">🧹 Sweep & Dodge<br>～世界をきれいに～</h1>
-      <p class="dialog-body">
-        よごれた世界を おそうじして<br>
-        <strong>うつくしい世界</strong>を とりもどそう！<br><br>
-        🌸 ゴミをひろうと 世界がきれいに！<br>
-        🚗 くるまや自転車を よけよう！<br>
-        ✨ 100%きれいにすると 次のステージへ！
+      <p class="dialog-body" style="margin-bottom: 16px;">
+        よごれた世界を おそうじして <strong>うつくしい世界</strong>を とりもどそう！<br>
+        🌸 ゴミをひろうと きれいに！ 🚗 障害物をよけよう！
       </p>
+
+      <div class="mode-section">
+        <span class="mode-label">🗺️ コース・モード選択</span>
+        <div class="mode-grid" id="course-select">
+          <button type="button" class="mode-chip active" data-course="story">📖 ストーリー (全3面)</button>
+          <button type="button" class="mode-chip" data-course="0">🌸 公園ステージ</button>
+          <button type="button" class="mode-chip" data-course="1">🏢 都市ステージ</button>
+          <button type="button" class="mode-chip" data-course="2">🌊 海ステージ</button>
+        </div>
+      </div>
+
+      <div class="mode-section">
+        <span class="mode-label">⚡ むずかしさ</span>
+        <div class="mode-grid cols-3" id="difficulty-select">
+          <button type="button" class="mode-chip" data-diff="easy">🐢 かんたん</button>
+          <button type="button" class="mode-chip active" data-diff="normal">🧹 ふつう</button>
+          <button type="button" class="mode-chip" data-diff="hard">🔥 むずかしい</button>
+        </div>
+      </div>
+
       <button id="start-btn" class="dialog-btn">🌍 おそうじ スタート！</button>
       <div class="desktop-instructions">
+        【iPad / スマホ】画面スワイプ・タップ または ◀▶ で移動 ｜ DODGEで回避<br>
         【PC操作】左右: A/D or ←/→ ｜ 回避: Space長押し
       </div>
     </div>
@@ -589,6 +657,7 @@
         <span id="final-score" style="font-size: 36px; font-weight: 900; color: var(--success);">0</span>
       </div>
       <button id="restart-btn" class="dialog-btn">🧹 もういちど おそうじ！</button>
+      <button id="back-to-title-btn" class="dialog-btn" style="margin-top: 10px; background: rgba(255,255,255,0.1); box-shadow: none; font-size: 14px; padding: 12px 20px;">🗺️ モード選択にもどる</button>
     </div>
   </div>
 </div>
@@ -836,6 +905,80 @@
   let totalAssets = 0;
   let loadedAssets = 0;
 
+  // 白・単色背景を透過する（エッジからのフラッドフィルで内部の白は残す）
+  function makeBackgroundTransparent(img) {
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    if (!w || !h) return img;
+
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(img, 0, 0, w, h);
+
+    const imgData = cx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+
+    const idx = (x, y) => (y * w + x) * 4;
+    const corners = [idx(0, 0), idx(w - 1, 0), idx(0, h - 1), idx(w - 1, h - 1)];
+    const hasOpaqueCorner = corners.some(i => data[i + 3] > 30);
+    if (!hasOpaqueCorner) return img;
+
+    // 角の色を基準に、白〜薄灰の背景を判定
+    const isBgPixel = (i, refR, refG, refB) => {
+      const a = data[i + 3];
+      if (a < 20) return true;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const isNearWhiteOrGray = (minC >= 205 && (maxC - minC) <= 35);
+      const dist = Math.abs(r - refR) + Math.abs(g - refG) + Math.abs(b - refB);
+      return isNearWhiteOrGray || dist <= 45;
+    };
+
+    const visited = new Uint8Array(w * h);
+    const queue = new Int32Array(w * h);
+    let head = 0, tail = 0;
+
+    // 基準色は左上の角（不透明な角のうち最初のもの）
+    const refIdx = corners.find(i => data[i + 3] > 30) || 0;
+    const refR = data[refIdx], refG = data[refIdx + 1], refB = data[refIdx + 2];
+
+    const pushIfBg = (x, y) => {
+      const p = y * w + x;
+      if (visited[p]) return;
+      if (isBgPixel(p * 4, refR, refG, refB)) {
+        visited[p] = 1;
+        queue[tail++] = p;
+      }
+    };
+
+    for (let x = 0; x < w; x++) {
+      pushIfBg(x, 0);
+      pushIfBg(x, h - 1);
+    }
+    for (let y = 1; y < h - 1; y++) {
+      pushIfBg(0, y);
+      pushIfBg(w - 1, y);
+    }
+
+    while (head < tail) {
+      const p = queue[head++];
+      const x = p % w;
+      const y = (p - x) / w;
+      data[p * 4 + 3] = 0;
+
+      if (x > 0) pushIfBg(x - 1, y);
+      if (x < w - 1) pushIfBg(x + 1, y);
+      if (y > 0) pushIfBg(x, y - 1);
+      if (y < h - 1) pushIfBg(x, y + 1);
+    }
+
+    cx.putImageData(imgData, 0, 0);
+    return c;
+  }
+
   function loadAssets(callback) {
     const keys = Object.keys(ASSETS_PATHS);
     totalAssets = keys.length;
@@ -844,7 +987,7 @@
       const img = new Image();
       img.src = ASSETS_PATHS[key];
       img.onload = () => {
-        IMAGES[key] = img;
+        IMAGES[key] = key.startsWith('bg') ? img : makeBackgroundTransparent(img);
         loadedAssets++;
         if (loadedAssets === totalAssets) callback();
       };
@@ -870,7 +1013,15 @@
   // ============================================================
   // 5. ゲーム状態管理
   // ============================================================
+  const DIFFICULTIES = {
+    easy:   { speedMult: 0.75, lives: 5 },
+    normal: { speedMult: 1.0,  lives: 3 },
+    hard:   { speedMult: 1.35, lives: 2 },
+  };
+
   const state = {
+    selectedCourse: 'story', // 'story' | '0' | '1' | '2'
+    selectedDifficulty: 'normal', // 'easy' | 'normal' | 'hard'
     currentStage: 0,       // 0: 公園, 1: 都市, 2: 海
     score: 0,
     cleanliness: 0,        // 0〜100 (世界の綺麗さ)
@@ -1206,7 +1357,8 @@
     reset() {
       this.lane = Math.floor(Math.random() * 3);
       this.progress = 0.0;
-      this.speed = 0.005 + state.currentStage * 0.0015;
+      const diffMult = (DIFFICULTIES[state.selectedDifficulty] || DIFFICULTIES.normal).speedMult;
+      this.speed = (0.005 + state.currentStage * 0.0015) * diffMult;
       this.nearMissChecked = false;
       this.isVacuum = false;
 
@@ -1293,32 +1445,75 @@
 
   window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-  // モバイルタッチ
+  // モバイル・iPadタッチ操作
   function setupMobileControls() {
     const btnL = document.getElementById('btn-left');
     const btnR = document.getElementById('btn-right');
     const btnD = document.getElementById('btn-dodge');
 
-    const moveLeft = () => {
+    const setLane = (lane) => {
       if (state.isPaused) return;
-      currentLane = Math.max(0, currentLane - 1);
+      currentLane = Math.max(0, Math.min(2, lane));
       state.targetPlayerX = xLanesAtBottom[currentLane];
     };
-    const moveRight = () => {
+    const moveLeft = () => setLane(currentLane - 1);
+    const moveRight = () => setLane(currentLane + 1);
+
+    // ボタン操作（Pointer Events で iPad / スマホ / マウス統一）
+    btnL.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); moveLeft(); });
+    btnR.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); moveRight(); });
+
+    const startDodge = e => { e.preventDefault(); e.stopPropagation(); isTouchingDodge = true; };
+    const endDodge = e => { e.preventDefault(); e.stopPropagation(); isTouchingDodge = false; };
+    btnD.addEventListener('pointerdown', startDodge);
+    btnD.addEventListener('pointerup', endDodge);
+    btnD.addEventListener('pointercancel', endDodge);
+    btnD.addEventListener('pointerleave', endDodge);
+
+    // 画面（Canvas）直接タッチ：左右スワイプ / ドラッグ / タップでレーン移動
+    let activePointerId = null;
+    let anchorX = 0;
+    let hasSwiped = false;
+    const SWIPE_THRESHOLD = 28;
+
+    canvas.addEventListener('pointerdown', e => {
       if (state.isPaused) return;
-      currentLane = Math.min(2, currentLane + 1);
-      state.targetPlayerX = xLanesAtBottom[currentLane];
+      if (activePointerId !== null) return;
+      e.preventDefault();
+      activePointerId = e.pointerId;
+      anchorX = e.clientX;
+      hasSwiped = false;
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (state.isPaused || e.pointerId !== activePointerId) return;
+      e.preventDefault();
+      const dx = e.clientX - anchorX;
+      if (dx >= SWIPE_THRESHOLD) {
+        moveRight();
+        anchorX = e.clientX;
+        hasSwiped = true;
+      } else if (dx <= -SWIPE_THRESHOLD) {
+        moveLeft();
+        anchorX = e.clientX;
+        hasSwiped = true;
+      }
+    });
+
+    const endCanvasPointer = e => {
+      if (e.pointerId !== activePointerId) return;
+      if (!state.isPaused && !hasSwiped) {
+        // タップした位置（左/中央/右）のレーンへ移動
+        const ratio = e.clientX / Math.max(1, window.innerWidth);
+        if (ratio < 0.36) setLane(0);
+        else if (ratio > 0.64) setLane(2);
+        else setLane(1);
+      }
+      activePointerId = null;
     };
 
-    btnL.addEventListener('touchstart', e => { e.preventDefault(); moveLeft(); });
-    btnR.addEventListener('touchstart', e => { e.preventDefault(); moveRight(); });
-    btnL.addEventListener('mousedown', moveLeft);
-    btnR.addEventListener('mousedown', moveRight);
-
-    btnD.addEventListener('touchstart', e => { e.preventDefault(); isTouchingDodge = true; });
-    btnD.addEventListener('touchend', e => { e.preventDefault(); isTouchingDodge = false; });
-    btnD.addEventListener('mousedown', () => { isTouchingDodge = true; });
-    btnD.addEventListener('mouseup', () => { isTouchingDodge = false; });
+    canvas.addEventListener('pointerup', endCanvasPointer);
+    canvas.addEventListener('pointercancel', endCanvasPointer);
   }
 
   // ============================================================
@@ -1747,11 +1942,11 @@
     setTimeout(() => {
       flash.classList.remove('active');
 
-      if (state.currentStage < STAGES.length - 1) {
+      if (state.selectedCourse === 'story' && state.currentStage < STAGES.length - 1) {
         // 次のステージへ
         triggerStory(state.currentStage);
       } else {
-        // 全ステージクリア！
+        // 全ステージクリア（または単発ステージクリア）！
         triggerGameClear();
       }
     }, 1200);
@@ -1911,30 +2106,17 @@
     setupMobileControls();
   }
 
-  function startGame() {
-    document.getElementById('start-dialog').classList.add('hidden');
-    state.isPaused = false;
-    state.activeDialog = 'none';
-    sound.playBGM();
+  function resetGameForCurrentMode() {
+    const startStage = state.selectedCourse === 'story' ? 0 : parseInt(state.selectedCourse, 10) || 0;
+    const diffCfg = DIFFICULTIES[state.selectedDifficulty] || DIFFICULTIES.normal;
 
-    const stageDef = STAGES[0];
-    state.trashList = Array.from({ length: stageDef.trashCount },
-      () => new Trash2D(canvas.width, stageDef.trashTypes));
-    state.obstacleList = [];
-  }
-
-  function restartGame() {
-    document.getElementById('clear-dialog').classList.add('hidden');
-
-    state.currentStage = 0;
+    state.currentStage = startStage;
     state.score = 0;
     state.cleanliness = 0;
     state.combo = 0;
-    state.lives = 3;
+    state.lives = diffCfg.lives;
     state.invulnerableTimer = 0.0;
     state.playerScale = 1.0;
-    state.playerX = xLanesAtBottom[1];
-    state.targetPlayerX = xLanesAtBottom[1];
     state.isDodging = false;
     state.fatigue = 0.0;
     state.isOverheated = false;
@@ -1947,14 +2129,51 @@
     state.activeDialog = 'none';
     state.screenShake = 0.0;
 
+    updatePerspectiveParameters();
     currentLane = 1;
+    state.playerX = xLanesAtBottom[1];
+    state.targetPlayerX = xLanesAtBottom[1];
 
-    const stageDef = STAGES[0];
+    const stageDef = STAGES[state.currentStage];
     state.trashList = Array.from({ length: stageDef.trashCount },
       () => new Trash2D(canvas.width, stageDef.trashTypes));
     state.obstacleList = [];
+  }
 
+  function startGame() {
+    document.getElementById('start-dialog').classList.add('hidden');
+    resetGameForCurrentMode();
     sound.playBGM();
+  }
+
+  function restartGame() {
+    document.getElementById('clear-dialog').classList.add('hidden');
+    resetGameForCurrentMode();
+    sound.playBGM();
+  }
+
+  function backToTitle() {
+    document.getElementById('clear-dialog').classList.add('hidden');
+    document.getElementById('start-dialog').classList.remove('hidden');
+    state.isPaused = true;
+    state.activeDialog = 'start';
+  }
+
+  function setupModeSelectors() {
+    document.querySelectorAll('#course-select .mode-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#course-select .mode-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.selectedCourse = btn.dataset.course;
+      });
+    });
+    document.querySelectorAll('#difficulty-select .mode-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#difficulty-select .mode-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.selectedDifficulty = btn.dataset.diff;
+      });
+    });
   }
 
   function updatePerspectiveParameters() {
@@ -2003,6 +2222,8 @@
   document.getElementById('start-btn').addEventListener('click', startGame);
   document.getElementById('story-next-btn').addEventListener('click', showNextStoryStep);
   document.getElementById('restart-btn').addEventListener('click', restartGame);
+  document.getElementById('back-to-title-btn').addEventListener('click', backToTitle);
+  setupModeSelectors();
 
   // 起動シーケンス
   window.onload = () => {
