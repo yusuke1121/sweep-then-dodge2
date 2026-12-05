@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <!-- 荷台(キャブの後ろに見える箱) -->
+  <rect x="195" y="8" width="410" height="512" fill="#b7cdc7"/>
+  <!-- ルーフの風防 -->
+  <rect x="238" y="32" width="324" height="130" rx="42" fill="#5b83c9"/>
+  <rect x="232" y="148" width="336" height="18" rx="9" fill="#5b83c9"/>
+  <!-- キャブ本体 -->
+  <path d="M212 300 L588 300 L612 480 Q614 500 594 500 L206 500 Q186 500 188 480 Z" fill="#6488c8"/>
+  <path d="M232 170 Q234 166 240 166 L560 166 Q566 166 568 170 L588 302 L212 302 Z" fill="#6488c8"/>
+  <!-- フロントガラス -->
+  <path d="M244 178 Q246 174 252 174 L548 174 Q554 174 556 178 L572 296 Q573 304 564 304 L236 304 Q227 304 228 296 Z" fill="#b9f2f2"/>
+  <!-- ガラスの反射 -->
+  <path d="M330 174 L392 174 L342 304 L280 304 Z" fill="#ffffff" opacity="0.85"/>
+  <path d="M430 174 L474 174 L424 304 L380 304 Z" fill="#ffffff" opacity="0.85"/>
+  <!-- ミラー -->
+  <rect x="150" y="228" width="38" height="76" rx="12" fill="#151515"/>
+  <rect x="612" y="228" width="38" height="76" rx="12" fill="#151515"/>
+  <rect x="176" y="300" width="52" height="16" rx="6" fill="#151515" transform="rotate(12 176 300)"/>
+  <rect x="572" y="292" width="52" height="16" rx="6" fill="#151515" transform="rotate(-12 624 292)"/>
+  <!-- グリル -->
+  <rect x="282" y="362" width="236" height="26" rx="13" fill="#4a68ae"/>
+  <rect x="290" y="404" width="220" height="26" rx="13" fill="#4a68ae"/>
+  <!-- ウインカー -->
+  <rect x="200" y="368" width="42" height="22" rx="8" fill="#f5a623"/>
+  <rect x="558" y="368" width="42" height="22" rx="8" fill="#f5a623"/>
+  <!-- ヘッドライト -->
+  <rect x="196" y="398" width="52" height="96" rx="16" fill="#ffffff"/>
+  <rect x="552" y="398" width="52" height="96" rx="16" fill="#ffffff"/>
+  <ellipse cx="222" cy="462" rx="17" ry="20" fill="#e4e4c0"/>
+  <ellipse cx="578" cy="462" rx="17" ry="20" fill="#e4e4c0"/>
+  <!-- バンパー -->
+  <rect x="180" y="498" width="440" height="40" rx="10" fill="#d2d8d6"/>
+  <rect x="352" y="486" width="96" height="46" rx="6" fill="#ffffff"/>
+  <rect x="300" y="510" width="30" height="18" rx="4" fill="#8fb0ac"/>
+  <rect x="566" y="510" width="30" height="18" rx="4" fill="#8fb0ac"/>
+  <!-- タイヤ -->
+  <rect x="192" y="536" width="76" height="52" rx="14" fill="#151515"/>
+  <rect x="548" y="536" width="76" height="52" rx="14" fill="#151515"/>
+</svg>
